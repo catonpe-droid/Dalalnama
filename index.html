@@ -674,7 +674,10 @@ body.dark .source-note{background:none;color:#ddd}
 const root=document.documentElement.dataset.root||'./';
 const section=document.documentElement.dataset.category||'';
 const slug=new URLSearchParams(location.search).get('article')||document.documentElement.dataset.article||'';
-const articles=Array.isArray(window.DALALNAMA_ARTICLES)?window.DALALNAMA_ARTICLES:[];
+const newest=(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.updated||'').localeCompare(String(a.updated||''));
+const publicPosts=list=>list.filter(a=>a&&a.published!==false&&a.status!=='draft').sort(newest);
+const articles=publicPosts(Array.isArray(window.DALALNAMA_ARTICLES)?window.DALALNAMA_ARTICLES:[]);
+const builtSlugs=new Set(articles.map(a=>a.slug));
 const cats=[["राजकारण","rajkaran"],["भ्रष्टाचार","bhrashtachar"],["प्रशासननामा","prashasannama"],["घोटाळे","ghotale"],["दलालनामा","dalalnama"],["पर्दाफाश","pardafash"],["इनसाइड स्टोरी","inside-story"],["पोस्टमॉर्टम","postmortem"],["विशेष लेख","vishesh-lekh"],["जनतेचा सवाल","jantecha-sawal"],["समाजसेवेचा मुखवटा","samajsevecha-mukhvata"],["भूमाफिया","bhumafia"],["सहकारनामा","sahakarnama"],["कंत्राटदारांचे कारनामे","kantratdaranche-karname"],["शासकीय योजना","shasakiy-yojana"]];
 const catSlug=Object.fromEntries([...cats,['ताज्या बातम्या','latest']]);
 const catName=Object.fromEntries(Object.entries(catSlug).map(([name,slug])=>[slug,name]));
@@ -682,21 +685,21 @@ window.DALALNAMA_CATEGORY_SLUGS=catSlug;
 window.DALALNAMA_CATEGORY_NAMES=catName;
 const layout=window.DALALNAMA_LAYOUT||{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const link=a=>`https://dalalnama.com/batmi/${encodeURIComponent(a.slug)}/`;
-const catLink=c=>`?category=${encodeURIComponent(catSlug[c]||c)}`;
+const link=a=>builtSlugs.has(a.slug)?`https://dalalnama.com/batmi/${encodeURIComponent(a.slug)}/`:`https://dalalnama.com/?article=${encodeURIComponent(a.slug)}`;
+const catLink=c=>`https://dalalnama.com/?category=${encodeURIComponent(catSlug[c]||c)}`;
 const stamp=a=>new Intl.DateTimeFormat('mr-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(a.date+'T12:00:00+05:30'));
 function art(a,large=false){if(a.image&&/^assets\/uploads\/[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(a.image))return `<img class="story-img" src="${root}${esc(a.image)}" loading="lazy" alt="${esc(a.title)}">`;return `<span class="art art-${esc(a.visual||'news')}"><span class="art-top">DALALNAMA | ${esc(a.eyebrow||'SPECIAL REPORT')}</span><span class="art-body"><span class="art-word">${esc(a.artWord||a.category)}</span><span class="art-icon">${esc(a.icon||'▤')}</span></span></span>`}
 function card(a,opt={}){let small=!!opt.micro,feature=!!opt.feature;return `<article class="news-card ${small?'micro':''} ${feature?'feature':''}"><a class="pic ${feature?'large':''}" href="${link(a)}" aria-label="${esc(a.title)}">${art(a,feature)}</a><div><a href="${catLink(a.category)}" class="cat">${esc(a.category)}</a><h3><a href="${link(a)}">${esc(a.title)}</a></h3>${feature?`<p class="excerpt">${esc(a.summary)}</p>`:''}<div class="meta"><span>${esc(a.author||'दलालनामा प्रतिनिधी')}</span><b>·</b><time>${stamp(a)}</time><b>·</b><span>${esc(a.readMinutes||3)} मिनिटे</span></div></div></article>`}
 function heading(title,url){return `<div class="section-title"><h2>${esc(title)}</h2>${url?`<a class="more" href="${url}">सर्व बातम्या पहा ←</a>`:''}</div>`}
 function sectionCards(title,items,dark=false){if(!items.length)return '';const cards=items.map(a=>card(a)).join('');const content=`${heading(title,catLink(title))}<div class="story-grid">${cards}</div>`;return dark?`<section class="dark-band"><div class="wrap">${content}</div></section>`:`<section class="stories-section">${content}</section>`}
 function home(){const feed=articles.filter(a=>a.published!==false);if(!feed.length)return `<section class="empty"><h1>दलालनामा</h1><p>संपादकीय बातम्या लवकरच प्रकाशित होतील.</p></section>`;const pinned=Array.isArray(layout.featuredSlugs)?layout.featuredSlugs:[];feed.sort((a,b)=>(pinned.indexOf(a.slug)<0?999:pinned.indexOf(a.slug))-(pinned.indexOf(b.slug)<0?999:pinned.indexOf(b.slug)));const hot=feed[0], left=feed.slice(1,3), right=feed.slice(3,6);const used=new Set([hot,...left,...right].map(a=>a.slug));let s=`<section aria-label="ताज्या बातम्या">${heading('ताज्या बातम्या',catLink('ताज्या बातम्या'))}<div class="hero"><div class="stack">${left.map(a=>card(a)).join('')}</div>${card(hot,{feature:true})}<div class="stack">${right.map((a,i)=>card(a,i===0?{}:{micro:true})).join('')}</div></div></section>`;
-const featured=feed.filter(a=>a.category==='पर्दाफाश'||a.category==='भ्रष्टाचार'||a.category==='घोटाळे').slice(0,4);
+const featured=feed.filter(a=>a.category==='पर्दाफाश').slice(0,4);
 s+=sectionCards('पर्दाफाश',featured,true);
 const recent=feed.filter(a=>!used.has(a.slug)&&a.category!=='तपास विशेष').slice(0,8);
-s+=sectionCards('जनतेचा सवाल',feed.filter(a=>a.category==='जनतेचा सवाल'||a.category==='विशेष लेख').slice(0,4));
-s+=sectionCards('प्रशासननामा',feed.filter(a=>a.category==='प्रशासननामा'||a.category==='शासकीय योजना').slice(0,4));
+s+=sectionCards('जनतेचा सवाल',feed.filter(a=>a.category==='जनतेचा सवाल').slice(0,4));
+s+=sectionCards('प्रशासननामा',feed.filter(a=>a.category==='प्रशासननामा').slice(0,4));
 s+=`<section class="stories-section">${heading('आणखी वाचा',catLink('ताज्या बातम्या'))}<div class="story-grid">${(recent.length?recent:feed.slice(6,14)).slice(0,8).map(a=>card(a)).join('')}</div></section>`;return s}
-function categoryView(cat){let feed=articles.filter(a=>a.published!==false);if(cat==='ताज्या बातम्या'){feed=feed.slice(0)}else{feed=feed.filter(a=>a.category===cat || (Array.isArray(a.tags)&&a.tags.includes(cat)))}return `<div class="crumb"><a href="${root}">मुख्यपृष्ठ</a> / ${esc(cat)}</div><section>${heading(cat)}<p class="intro-strip">${esc(cat)} या विभागातील प्रकाशित माहिती आणि लेख</p>${feed.length?`<div class="story-list">${feed.map(a=>card(a)).join('')}</div>`:`<div class="empty"><h3>या विभागात अद्याप लेख उपलब्ध नाहीत</h3><p>नवीन लेख प्रकाशित झाल्यावर येथे दिसतील.</p></div>`}</section>`}
+function categoryView(cat){let feed=articles.filter(a=>a.published!==false);if(cat==='ताज्या बातम्या'){feed=feed.slice(0)}else{feed=feed.filter(a=>a.category===cat)}return `<div class="crumb"><a href="${root}">मुख्यपृष्ठ</a> / ${esc(cat)}</div><section>${heading(cat)}<p class="intro-strip">${esc(cat)} या विभागातील प्रकाशित माहिती आणि लेख</p>${feed.length?`<div class="story-list">${feed.map(a=>card(a)).join('')}</div>`:`<div class="empty"><h3>या विभागात अद्याप लेख उपलब्ध नाहीत</h3><p>नवीन लेख प्रकाशित झाल्यावर येथे दिसतील.</p></div>`}</section>`}
 // Render editorial Rich Text safely; all tags and image URLs are allowlisted.
 function safeEditorialHTML(value){
  if(typeof value!=='string'||!value.trim())return '';
@@ -752,8 +755,42 @@ document.getElementById('year').textContent=new Date().getFullYear();try{documen
 const overlay=document.getElementById('searchOverlay'),input=document.getElementById('searchInput');const open=()=>{overlay.hidden=false;setTimeout(()=>input.focus(),10)};const close=()=>overlay.hidden=true;document.getElementById('openSearch')?.addEventListener('click',open);document.getElementById('navSearch')?.addEventListener('click',open);document.getElementById('closeSearch')?.addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();let q=input.value.trim();if(q)location.href='?q='+encodeURIComponent(q)});
 
 try{if(localStorage.getItem('dalalnama-theme')==='dark')document.body.classList.add('dark')}catch(e){}document.getElementById('themeToggle')?.addEventListener('click',()=>{document.body.classList.toggle('dark');try{localStorage.setItem('dalalnama-theme',document.body.classList.contains('dark')?'dark':'light')}catch(e){}});
-document.getElementById('copyNews')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(location.href);e.currentTarget.textContent='लिंक कॉपी झाली ✓'}catch(err){prompt('बातमीची लिंक:',location.href)}});
-document.getElementById('shareNews')?.addEventListener('click',async()=>{let a=articles.find(a=>a.slug===slug);try{if(navigator.share)await navigator.share({title:a?.title||document.title,url:location.href});else window.open('https://wa.me/?text='+encodeURIComponent((a?.title||document.title)+' '+location.href),'_blank','noopener')}catch(e){}});
+function bindBasicShare(){document.getElementById('copyNews')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(location.href);e.currentTarget.textContent='लिंक कॉपी झाली ✓'}catch(err){prompt('बातमीची लिंक:',location.href)}});
+document.getElementById('shareNews')?.addEventListener('click',async()=>{let a=articles.find(a=>a.slug===slug);try{if(navigator.share)await navigator.share({title:a?.title||document.title,url:location.href});else window.open('https://wa.me/?text='+encodeURIComponent((a?.title||document.title)+' '+location.href),'_blank','noopener')}catch(e){}});}
+bindBasicShare();
+// Category views refresh from the public editorial source without waiting for a Pages rebuild.
+// The built snapshot remains usable if the network is offline, slow, or rate-limited.
+const rawBase='https://raw.githubusercontent.com/catonpe-droid/Dalalnama/main/';
+function photoFallback(){
+  for(const img of app.querySelectorAll('img')){
+    let url;try{url=new URL(img.getAttribute('src')||'',location.href)}catch{continue}
+    if(url.origin!==location.origin||!/^\/assets\/uploads\/[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(url.pathname))continue;
+    const fallback=()=>{img.src=rawBase+url.pathname.slice(1)};
+    if(img.complete&&img.naturalWidth===0)fallback();else img.addEventListener('error',fallback,{once:true});
+  }
+}
+let refreshing=false;
+async function refreshCategory(){
+  if(refreshing||document.hidden)return;
+  refreshing=true;const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4000);
+  try{
+    const response=await fetch(rawBase+'data/news.json?v='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!response.ok)return;
+    const data=await response.json();if(!Array.isArray(data))return;
+    const next=publicPosts(data);
+    if(JSON.stringify(next)===JSON.stringify(articles))return;
+    articles.splice(0,articles.length,...next);
+    window.DALALNAMA_ARTICLES=articles;
+    if(cat&&!slug&&!query){app.innerHTML=categoryView(cat);photoFallback();}
+    else if(slug&&!builtSlugs.has(slug)){app.innerHTML=storyView(articles.find(a=>a.slug===slug));bindBasicShare();photoFallback();}
+  }catch(e){/* Keep the already published snapshot. */}
+  finally{clearTimeout(timer);refreshing=false;}
+}
+if(cat&&!slug&&!query&&Object.prototype.hasOwnProperty.call(catSlug,cat)){
+  refreshCategory();setInterval(refreshCategory,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCategory()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshCategory()});
+}else if(slug&&!builtSlugs.has(slug)&&!query){refreshCategory();}
 })();
 </script>
 <script>
@@ -843,7 +880,7 @@ for(const group of [panel,topShare].filter(Boolean)){
   });
 }
 })();
-</script><script src="https://dalalnama.com/assets/js/newsroom.js?v=pageviews-3" defer></script><script src="https://dalalnama.com/assets/js/home-columns.js?v=2" defer></script><script src="https://dalalnama.com/assets/js/article-rich.js?v=2" defer></script><script src="https://dalalnama.com/assets/js/site-customizer.js?v=1" defer></script><script id="dalalnama-menu-integrity">
+</script><script src="https://dalalnama.com/assets/js/newsroom.js?v=pageviews-3" defer></script><script src="https://dalalnama.com/assets/js/home-columns.js?v=category-3" defer></script><script src="https://dalalnama.com/assets/js/article-rich.js?v=2" defer></script><script src="https://dalalnama.com/assets/js/site-customizer.js?v=1" defer></script><script id="dalalnama-menu-integrity">
 (()=>{
   'use strict';
   // Run AFTER deferred newsroom.js, which on older cached versions moves nested links.

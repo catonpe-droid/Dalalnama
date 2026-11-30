@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SITE='https://dalalnama.com/';
-const news=JSON.parse(fs.readFileSync('data/news.json','utf8')).filter(a=>a&&a.published!==false);
+const news=JSON.parse(fs.readFileSync('data/news.json','utf8')).filter(a=>a&&a.published!==false&&a.status!=='draft').sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.updated||'').localeCompare(String(a.updated||'')));
 const layout=JSON.parse(fs.readFileSync('data/layout.json','utf8'));
 let html=fs.readFileSync('index.html','utf8');
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

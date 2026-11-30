@@ -312,7 +312,7 @@
       $('result').append(strong,document.createElement('br'),link);
       state.selected.clear();openPost(slug);$('result').classList.remove('hidden');
       $('result').append(strong,document.createElement('br'),link);
-      message('✅ '+(mode==='draft'?'Draft जतन झाला':'बातमी जतन झाली. Server वर अपडेट पूर्ण झाल्यावर Live दिसेल.'),'success');
+      message('✅ '+(mode==='draft'?'Draft जतन झाला':'बातमी जतन झाली. संबंधित विभागात ताज्या बातम्या तपासा; कायमस्वरूपी लिंक Pages deployment नंतर उपलब्ध होईल.'),'success');
     }catch(e){message('जतन अयशस्वी: '+e.message,'error')}finally{setBusy(false)}
   }
   async function deleteSlugs(slugs){

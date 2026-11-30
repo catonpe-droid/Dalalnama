@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const SITE='https://dalalnama.com/';
- const posts=(Array.isArray(window.DALALNAMA_ARTICLES)?window.DALALNAMA_ARTICLES:[]).filter(a=>a&&a.published!==false);
+ const posts=(Array.isArray(window.DALALNAMA_ARTICLES)?window.DALALNAMA_ARTICLES:[]).filter(a=>a&&a.published!==false&&a.status!=='draft');
  const layout=window.DALALNAMA_LAYOUT||{};
  const doc=document.documentElement;
  if(doc.dataset.article||doc.dataset.category||doc.dataset.page)return;
@@ -44,8 +44,8 @@
   const category=String(item.category||'').trim();
   const label=String(item.title||category).trim();
   if(!label||!category)continue;
-  const matches=posts.filter(a=>safeSlug(a.slug)&&(a.category===category||Array.isArray(a.tags)&&a.tags.includes(category)));
-  matches.sort((a,b)=>(b.category===category?1:0)-(a.category===category?1:0)||String(b.date||'').localeCompare(String(a.date||'')));
+  const matches=posts.filter(a=>safeSlug(a.slug)&&a.category===category);
+  matches.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.updated||'').localeCompare(String(a.updated||'')));
   const maxStories=Math.max(2,Math.min(8,Number(layout.appearance?.columnItems)||5));
   const chosen=matches.filter(a=>!allUsed.has(a.slug)).slice(0,maxStories);
   for(const p of chosen)allUsed.add(p.slug);
