@@ -699,7 +699,25 @@ const recent=feed.filter(a=>!used.has(a.slug)&&a.category!=='तपास वि
 s+=sectionCards('जनतेचा सवाल',feed.filter(a=>a.category==='जनतेचा सवाल').slice(0,4));
 s+=sectionCards('प्रशासननामा',feed.filter(a=>a.category==='प्रशासननामा').slice(0,4));
 s+=`<section class="stories-section">${heading('आणखी वाचा',catLink('ताज्या बातम्या'))}<div class="story-grid">${(recent.length?recent:feed.slice(6,14)).slice(0,8).map(a=>card(a)).join('')}</div></section>`;return s}
-function categoryView(cat){let feed=articles.filter(a=>a.published!==false);if(cat==='ताज्या बातम्या'){feed=feed.slice(0)}else{feed=feed.filter(a=>a.category===cat)}return `<div class="crumb"><a href="${root}">मुख्यपृष्ठ</a> / ${esc(cat)}</div><section>${heading(cat)}<p class="intro-strip">${esc(cat)} या विभागातील प्रकाशित माहिती आणि लेख</p>${feed.length?`<div class="story-list">${feed.map(a=>card(a)).join('')}</div>`:`<div class="empty"><h3>या विभागात अद्याप लेख उपलब्ध नाहीत</h3><p>नवीन लेख प्रकाशित झाल्यावर येथे दिसतील.</p></div>`}</section>`}
+// Category archive: ten stories per page.
+function newsArchivePage(items,requested,link){
+ const size=10,total=Math.max(1,Math.ceil(items.length/size));
+ const parsed=Number(requested),page=Number.isSafeInteger(parsed)&&parsed>0?Math.min(parsed,total):1;
+ const rows=items.slice((page-1)*size,page*size);
+ if(total<=1)return {rows,nav:'',page};
+ const button=(n,label,rel='')=>'<a href="'+esc(link(n))+'"'+(rel?' rel="'+rel+'"':'')+'>'+label+'</a>';
+ const numbers=[...new Set([1,total,...Array.from({length:5},(_,i)=>page+i-2).filter(n=>n>=1&&n<=total)])].sort((a,b)=>a-b);
+ let nav='<nav class="news-archive-pagination" aria-label="बातम्यांची पृष्ठे">';
+ if(page>1)nav+=button(page-1,'‹ मागील','prev');
+ numbers.forEach((n,i)=>{if(i&&n>numbers[i-1]+1)nav+='<span aria-hidden="true">…</span>';nav+=n===page?'<span aria-current="page">'+n+'</span>':button(n,n);});
+ if(page<total)nav+=button(page+1,'पुढील ›','next');
+ nav+='</nav>';
+ if(!document.getElementById('news-archive-pagination-style')){const style=document.createElement('style');style.id='news-archive-pagination-style';style.textContent='.news-archive-pagination{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:24px 0;padding:12px 0;background:transparent!important;border:0!important;grid-column:1/-1}.news-archive-pagination a,.news-archive-pagination span[aria-current]{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:5px 12px;border:1px solid #b6b6b6;border-radius:5px;color:inherit;text-decoration:none;font-weight:700;box-sizing:border-box}.news-archive-pagination span[aria-current]{background:#b71922;color:#fff;border-color:#b71922}.news-archive-pagination a:hover,.news-archive-pagination a:focus-visible{outline:2px solid #b71922;outline-offset:2px}';document.head.appendChild(style);}
+ return {rows,nav,page};
+}
+function newsArchiveQueryLink(n){const u=new URL(location.href);if(n===1)u.searchParams.delete('newsPage');else u.searchParams.set('newsPage',String(n));return u.pathname+u.search+u.hash;}
+
+function categoryView(cat){let feed=articles.filter(a=>a.published!==false);if(cat==='ताज्या बातम्या'){feed=feed.slice(0)}else{feed=feed.filter(a=>a.category===cat)}const paged=newsArchivePage(feed,new URLSearchParams(location.search).get('newsPage'),newsArchiveQueryLink);return `<div class="crumb"><a href="${root}">मुख्यपृष्ठ</a> / ${esc(cat)}</div><section>${heading(cat)}<p class="intro-strip">${esc(cat)} या विभागातील प्रकाशित माहिती आणि लेख</p>${feed.length?`<div class="story-list">${paged.rows.map(a=>card(a)).join('')}</div>${paged.nav}`:`<div class="empty"><h3>या विभागात अद्याप लेख उपलब्ध नाहीत</h3><p>नवीन लेख प्रकाशित झाल्यावर येथे दिसतील.</p></div>`}</section>`}
 // Render editorial Rich Text safely; all tags and image URLs are allowlisted.
 function safeEditorialHTML(value){
  if(typeof value!=='string'||!value.trim())return '';
